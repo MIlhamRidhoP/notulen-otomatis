@@ -11,13 +11,14 @@ ALAMAT, PORT = "127.0.0.1", 8000  # hanya bisa dibuka dari laptop ini
 
 
 def jaga_worker():
-    """Nyalakan worker, dan nyalakan lagi kalau mati."""
+    """Nyalakan worker, dan nyalakan lagi kalau mati atau selesai menganggur."""
     while True:
         proses = multiprocessing.Process(target=worker.main, daemon=True)
         proses.start()
         proses.join()
-        print("Worker berhenti, dinyalakan lagi.", flush=True)
-        time.sleep(3)
+        if proses.exitcode:
+            print("Worker berhenti mendadak, dinyalakan lagi.", flush=True)
+            time.sleep(3)
 
 
 if __name__ == "__main__":

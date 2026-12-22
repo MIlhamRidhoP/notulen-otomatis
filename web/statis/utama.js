@@ -1,96 +1,91 @@
-import { LABEL, keterangan, kirimJson, panggil } from "./umum.js";
+/* Rute, daftar rekaman, dan pembaruan berkala. Isi layar ada di baru.js dan hasil.js. */
+import { $, elemen, jam, panggil } from "./umum.js";
+import { siapkanBaru } from "./baru.js";
+import { perbaruiHasil, siapkanHasil, tutupHasil } from "./hasil.js";
 
-const $ = (id) => document.getElementById(id);
-const asal = () => document.querySelector("input[name=asal]:checked").value;
+let data = [];
+const idKini = () => Number(location.pathname.match(/^\/rekaman\/(\d+)$/)?.[1]) || null;
 
-document.querySelectorAll("input[name=asal]").forEach((r) =>
-  r.addEventListener("change", () => {
-    $("bagian-file").hidden = asal() !== "file";
-    $("bagian-link").hidden = asal() !== "link";
-    $("pesan").textContent = "";
-  })
-);
+/** Rekaman dengan sumber dan bagian yang sama hanya beda model, jadi tampil sebagai satu. */
+export const kunci = (r) => (r.sumber ? `${r.sumber}|${r.mulai}|${r.detik}` : `id${r.id}`);
 
-// XMLHttpRequest dipakai karena fetch tidak memberi kabar kemajuan upload
-function unggah(file, opsi) {
-  return new Promise((beres, gagal) => {
-    const x = new XMLHttpRequest();
-    x.open("POST", "/api/unggah?" + new URLSearchParams({ nama: file.name, ...opsi }));
-    x.upload.onprogress = (e) => {
-      if (e.lengthComputable) $("kemajuan").value = (e.loaded / e.total) * 100;
-    };
-    x.onload = () => {
-      if (x.status === 201) return beres();
-      let detail;
-      try { detail = JSON.parse(x.responseText).detail; } catch { /* bukan JSON */ }
-      gagal(new Error(typeof detail === "string" ? detail : "Upload ditolak."));
-    };
-    x.onerror = () => gagal(new Error("Upload terputus. Cek apakah jalankan.ps1 masih menyala dan file tidak lebih dari 1 GB."));
-    x.send(file);
-  });
+export function buka(alamat) {
+  if (alamat !== location.pathname) history.pushState(null, "", alamat);
+  tampilkanRute();
 }
 
-$("formulir").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  $("pesan").textContent = "";
-  const opsi = { model: $("model").value, mulai: $("mulai").value, detik: Number($("detik").value) };
-  const file = $("file").files[0];
-  $("kirim").disabled = true;
-  try {
-    if (asal() === "file") {
-      if (!file) throw new Error("Pilih file dulu.");
-      $("kemajuan").value = 0;
-      $("kemajuan").hidden = false;
-      await unggah(file, opsi);
-      $("file").value = "";
-    } else {
-      if (!$("link").value.trim()) throw new Error("Tempel link dulu.");
-      await kirimJson("/api/link", { link: $("link").value, ...opsi });
-      $("link").value = "";
-    }
-    await segarkan();
-  } catch (err) {
-    $("pesan").textContent = err.message;
-  } finally {
-    $("kirim").disabled = false;
-    $("kemajuan").hidden = true;
+function tampilkanRute() {
+  const id = idKini();
+  document.body.classList.toggle("lihat-hasil", Boolean(id));
+  $("baru").hidden = Boolean(id);
+  $("hasil").hidden = !id;
+  if (id) {
+    perbaruiHasil(id, data);
+  } else {
+    tutupHasil();
+    document.title = "Notulen";
   }
-});
+  gambarDaftar();
+}
 
-function baris(r) {
-  const li = document.createElement("li");
-  const a = document.createElement("a");
-  a.href = `/rekaman/${r.id}`;
-  a.textContent = r.judul;
-  const status = document.createElement("span");
-  status.className = `status ${r.status}`;
-  status.textContent = LABEL[r.status];
-  const info = document.createElement("p");
-  info.className = "redup";
-  info.textContent = keterangan(r);
-  li.append(a, status, info);
-  if (r.pesan) {
-    const pesan = document.createElement("p");
-    pesan.className = "galat";
-    pesan.textContent = r.pesan;
-    li.append(pesan);
-  }
-  return li;
+const STATUS = {
+  antre: () => "Menunggu giliran",
+  proses: (r) => `Diproses${r.persen == null ? "" : ` ${r.persen}%`}`,
+  gagal: () => "Gagal",
+};
+
+function gambarDaftar() {
+  const grup = new Map();
+  for (const r of data) grup.set(kunci(r), [...(grup.get(kunci(r)) ?? []), r]);
+  const id = idKini();
+  $("daftar-kosong").hidden = data.length > 0;
+  document.querySelector(".baru").toggleAttribute("aria-current", !id);
+  const fokus = document.activeElement?.closest?.("#daftar a")?.getAttribute("href");
+  $("daftar").replaceChildren(...[...grup.values()].map((versi) => {
+    const r = versi.find((v) => v.status === "proses") ?? versi.find((v) => v.status === "selesai") ?? versi[0];
+    const bagian = r.detik ? `${jam(r.mulai)} sampai ${jam(r.mulai + r.detik)}` : r.mulai ? `mulai ${jam(r.mulai)}` : "utuh";
+    const a = elemen("a", { href: `/rekaman/${r.id}` },
+      elemen("b", { textContent: r.judul }),
+      elemen("small", { textContent: STATUS[r.status]?.(r) ?? `${[...new Set(versi.map((v) => v.model))].reverse().join(", ")}, ${bagian}` }));
+    a.dataset.rute = "";
+    a.classList.toggle("gagal", r.status === "gagal");
+    a.toggleAttribute("aria-current", versi.some((v) => v.id === id));
+    if (r.status === "proses") {
+      const i = elemen("i");
+      i.style.setProperty("--p", `${r.persen ?? 0}%`);
+      a.append(i);
+    }
+    return elemen("li", {}, a);
+  }));
+  if (fokus) $("daftar").querySelector(`a[href="${fokus}"]`)?.focus();
 }
 
 let terakhir = "";
-async function segarkan() {
-  const data = await panggil("/api/rekaman");
-  // Gambar ulang hanya kalau berubah, supaya fokus keyboard tidak hilang
-  const kini = JSON.stringify(data);
-  if (kini === terakhir) return;
-  terakhir = kini;
-  $("kosong").hidden = data.length > 0;
-  $("daftar").replaceChildren(...data.map(baris));
+export async function segarkan() {
+  const baru = await panggil("/api/rekaman");
+  const teks = JSON.stringify(baru);
+  if (teks === terakhir) return;
+  terakhir = teks;
+  data = baru;
+  gambarDaftar();
+  if (idKini()) perbaruiHasil(idKini(), data);
 }
 
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[data-rute]");
+  if (!a || e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+  e.preventDefault();
+  buka(a.getAttribute("href"));
+});
+addEventListener("popstate", tampilkanRute);
+
+siapkanBaru({ buka, segarkan });
+siapkanHasil({ buka, segarkan });
+
 async function putar() {
-  try { await segarkan(); } catch { /* dicoba lagi 2 detik kemudian */ }
-  setTimeout(putar, 2000);
+  try { await segarkan(); } catch { /* server mati sebentar, dicoba lagi */ }
+  setTimeout(putar, data.some((r) => r.status === "proses" || r.status === "antre") ? 1000 : 3000);
 }
-putar();
+await segarkan().catch((e) => { $("pesan-baru").textContent = e.message; });
+tampilkanRute();
+setTimeout(putar, 1000);

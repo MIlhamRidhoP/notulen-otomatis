@@ -31,6 +31,8 @@ browser -> server (web/app.py) -> SQLite (hasil/notulen.db) -> worker (web/worke
 - **Server dan worker dipisah** supaya halaman tetap responsif saat GPU sibuk. Kalau worker mati, ia dinyalakan lagi dan rekaman yang sedang diproses ditandai gagal.
 - **SQLite menjadi antrean**, jadi tidak perlu memasang layanan lain. Rekaman diproses satu per satu.
 - **Server hanya mendengarkan di 127.0.0.1**, tidak bisa dibuka dari perangkat lain. Permintaan dari situs lain ditolak.
+- **Memori dilepas saat menganggur.** Memproses memakai sekitar 4 GB RAM. Dua menit setelah antrean kosong, worker diganti yang baru dan ringan.
+- Tampilan memakai HTML, CSS, dan JavaScript biasa di `web/statis/`, tanpa proses build.
 - Batas: 1 GB dan 3 jam per rekaman (`web/aturan.py`).
 
 ## Tes

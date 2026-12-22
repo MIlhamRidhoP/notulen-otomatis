@@ -1,5 +1,7 @@
 """Tes tanpa GPU dan tanpa internet: transkripsi dan unduhan diganti tiruan."""
+import copy
 import multiprocessing
+import sqlite3
 import threading
 import wave
 
@@ -9,7 +11,8 @@ from fastapi.testclient import TestClient
 from web import aturan, db, worker
 from web.app import app
 
-SEGMEN = [{"mulai": 1.5, "selesai": 3.25, "teks": "Selamat pagi."}]
+SEGMEN = [{"mulai": 1.5, "selesai": 3.25, "teks": "Selamat pagi.",
+           "kata": [["Selamat", 1.5, 2.0], ["pagi.", 2.25, 3.25]]}]
 
 
 @pytest.fixture(autouse=True)
@@ -36,7 +39,7 @@ def wav(tmp_path):
 
 @pytest.fixture
 def transkripsi_tiruan(monkeypatch):
-    monkeypatch.setattr(worker, "transkripsi", lambda berkas, model: [dict(s) for s in SEGMEN])
+    monkeypatch.setattr(worker, "transkripsi", lambda berkas, model, lapor: copy.deepcopy(SEGMEN))
 
 
 def unggah(klien, isi, nama="rapat.wav", **opsi):
@@ -139,7 +142,9 @@ def test_alur_lengkap(klien, wav, transkripsi_tiruan):
     r = klien.get(f"/api/rekaman/{id}").json()
     assert r["status"] == "selesai" and r["pesan"] is None
     # Waktu digeser ke rekaman asli karena bagian dimulai dari detik ke-4
-    assert r["segmen"] == [{"mulai": 5.5, "selesai": 7.25, "teks": "Selamat pagi."}]
+    assert r["segmen"] == [{"mulai": 5.5, "selesai": 7.25, "teks": "Selamat pagi.",
+                            "kata": [["Selamat", 5.5, 6.0], ["pagi.", 6.25, 7.25]]}]
+    assert len(r["gelombang"]) == 600 and set(r["gelombang"]) == {0}  # audio uji hening
     assert "00:00:05,500 --> 00:00:07,250" in klien.get(f"/api/rekaman/{id}/srt").text
     # Pemutar butuh permintaan sebagian (Range) supaya bisa lompat
     audio = klien.get(f"/api/rekaman/{id}/audio", headers={"Range": "bytes=100-199"})
@@ -175,6 +180,30 @@ def test_memori_gpu_habis(klien, wav, monkeypatch):
     assert len(berkas_audio()) == 1  # potongan dibuang, sumber tetap ada
 
 
+def test_kata_tanpa_waktu():
+    s = {"start": 1, "words": [{"word": "ada", "start": 1, "end": 1.5}, {"word": "25"}, {"word": "orang", "start": 2, "end": 3}]}
+    assert worker.susun_kata(s) == [["ada", 1, 1.5], ["25", 1.5, 1.5], ["orang", 2, 3]]
+
+
+def test_kemajuan_terlihat_di_daftar(klien, wav):
+    id = unggah(klien, wav).json()["id"]
+    db.catat_kemajuan(id, "dengar", 40)
+    r = klien.get("/api/rekaman").json()[0]
+    assert (r["tahap"], r["persen"]) == ("dengar", 40)
+
+
+def test_database_lama_dilengkapi(tmp_path, monkeypatch):
+    monkeypatch.setattr(db, "BERKAS_DB", tmp_path / "lama.db")
+    kon = sqlite3.connect(db.BERKAS_DB)
+    kon.execute(db.SKEMA)
+    kon.execute("INSERT INTO rekaman (judul, model, mulai, detik) VALUES ('lama', 'small', 0, 0)")
+    kon.commit()
+    kon.close()
+    db.siapkan()
+    db.siapkan()  # aman diulang
+    assert db.ambil(1)["judul"] == "lama" and db.ambil(1)["gelombang"] == []
+
+
 def test_antrean_urut_dan_terputus(klien, wav):
     satu, dua = unggah(klien, wav).json()["id"], unggah(klien, wav).json()["id"]
     assert db.ambil_antrean()["id"] == satu
@@ -182,6 +211,15 @@ def test_antrean_urut_dan_terputus(klien, wav):
     assert db.ambil(satu)["status"] == "gagal"
     assert db.ambil_antrean()["id"] == dua
     assert db.ambil_antrean() is None
+
+
+def test_worker_melepas_memori_setelah_menganggur(klien, wav, transkripsi_tiruan, monkeypatch):
+    monkeypatch.setattr(worker, "DIAM_DETIK", 0)
+    monkeypatch.setattr(worker, "_mati_bersama_server", lambda: None)
+    monkeypatch.setattr(worker.signal, "signal", lambda *_: None)
+    id = unggah(klien, wav).json()["id"]
+    worker.main()  # harus kembali sendiri, bukan berputar selamanya
+    assert db.ambil(id)["status"] == "selesai"
 
 
 def test_sisa_worker_dibersihkan(klien, wav, transkripsi_tiruan):

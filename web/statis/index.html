@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notulen</title>
+  <link rel="icon" href="/statis/ikon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/statis/gaya.css">
+</head>
+<body>
+  <!-- Ikon: satu gaya garis, dipakai lewat <use> -->
+  <svg hidden>
+    <symbol id="i-putar" viewBox="0 0 24 24"><path d="M7 4.5v15l12-7.5z" fill="currentColor" stroke-linejoin="round"/></symbol>
+    <symbol id="i-jeda" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="4"/></symbol>
+    <symbol id="i-tambah" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-unduh" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+    <symbol id="i-hapus" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6.5 7l1 13h9l1-13M10 11v5M14 11v5"/></symbol>
+    <symbol id="i-cari" viewBox="0 0 24 24"><path d="M10.5 17a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13zM15.5 15.5L20 20"/></symbol>
+    <symbol id="i-kembali" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></symbol>
+    <symbol id="i-berkas" viewBox="0 0 24 24"><path d="M4 12h2M8 8v8M12 4v16M16 8v8M18 12h2"/></symbol>
+  </svg>
+
+  <aside>
+    <a href="/" class="merek" data-rute>Notulen</a>
+    <a href="/" class="baru" data-rute><svg><use href="#i-tambah"/></svg>Rekaman baru</a>
+    <nav aria-label="Rekaman"><ul id="daftar"></ul></nav>
+    <p id="daftar-kosong" hidden>Rekaman yang Anda proses akan tersimpan di sini.</p>
+    <p class="kaki">Semua diproses dan disimpan di laptop ini.</p>
+  </aside>
+
+  <main id="baru" hidden>
+    <form id="formulir">
+      <div id="taruh">
+        <canvas id="kanvas-contoh" aria-hidden="true"></canvas>
+        <h1>Taruh rekaman di mana saja di halaman ini</h1>
+        <div class="sumber">
+          <label class="pilih">Pilih file<input type="file" id="file" accept="audio/*,video/*,.mkv"></label>
+          <span>atau</span>
+          <input type="url" id="link" aria-label="Link YouTube atau TikTok" placeholder="Tempel link YouTube atau TikTok">
+        </div>
+        <p class="syarat">Audio atau video, sampai 1 GB dan 3 jam. Untuk link, pakai video sendiri atau yang boleh diunduh.</p>
+      </div>
+
+      <div id="atur" hidden>
+        <header>
+          <div>
+            <h1 id="nama-sumber"></h1>
+            <p id="info-sumber"></p>
+          </div>
+          <button type="button" id="ganti" class="polos">Ganti rekaman</button>
+        </header>
+
+        <div id="pemilih" class="pemilih">
+          <canvas id="kanvas-pilih"></canvas>
+          <div id="jendela"></div>
+          <input type="range" id="geser" min="0" max="0" step="1" value="0" aria-label="Awal bagian yang diproses">
+        </div>
+
+        <div class="opsi">
+          <fieldset>
+            <legend>Bagian yang diproses</legend>
+            <div class="ruas">
+              <label><input type="radio" name="detik" value="180" checked><span>3 menit</span></label>
+              <label><input type="radio" name="detik" value="600"><span>10 menit</span></label>
+              <label><input type="radio" name="detik" value="0"><span>Sampai habis</span></label>
+            </div>
+            <label class="mulai">Mulai dari <input id="mulai" value="0:00" autocomplete="off" spellcheck="false"></label>
+            <button type="button" id="dengar" class="polos"><svg><use href="#i-putar"/></svg><span>Dengarkan titik ini</span></button>
+          </fieldset>
+          <fieldset class="model">
+            <legend>Model</legend>
+            <label><input type="radio" name="model" value="small"><span><b>small</b> Paling cepat, ejaan sering meleset</span></label>
+            <label><input type="radio" name="model" value="medium" checked><span><b>medium</b> Seimbang, cocok untuk mulai</span></label>
+            <label><input type="radio" name="model" value="large-v2"><span><b>large-v2</b> Paling teliti dan paling lambat</span></label>
+          </fieldset>
+        </div>
+        <button type="submit" id="kirim" class="utama"><span>Buat transkrip</span></button>
+      </div>
+      <p id="pesan-baru" class="galat" role="alert"></p>
+    </form>
+
+    <section id="contoh" aria-label="Contoh hasil">
+      <h2>Klik satu kata, suaranya lompat ke sana</h2>
+      <p class="contoh-teks" id="contoh-teks"></p>
+      <p class="syarat">Contoh ilustrasi. Hasil dari rekaman Anda akan tampil seperti ini, lengkap dengan suaranya.</p>
+    </section>
+  </main>
+
+  <main id="hasil" hidden>
+    <header class="kepala">
+      <a href="/" class="kembali" data-rute><svg><use href="#i-kembali"/></svg>Semua rekaman</a>
+      <h1 id="judul"></h1>
+      <p id="info"></p>
+      <div class="alat">
+        <div id="versi" class="ruas" role="group" aria-label="Versi model"></div>
+        <label class="cari" id="kotak-cari"><svg><use href="#i-cari"/></svg><input type="search" id="cari" placeholder="Cari kata" aria-label="Cari kata di transkrip"><output id="temuan"></output></label>
+        <a id="srt" class="tombol" download><svg><use href="#i-unduh"/></svg>SRT</a>
+        <button type="button" id="hapus" class="tombol merah" aria-label="Hapus versi ini"><svg><use href="#i-hapus"/></svg></button>
+      </div>
+      <div id="yakin" hidden>
+        <p>Hapus transkrip dan audio versi ini? Tidak bisa dikembalikan.</p>
+        <button type="button" id="hapus-ya" class="tombol merah penuh">Ya, hapus</button>
+        <button type="button" id="hapus-batal" class="tombol">Batal</button>
+      </div>
+    </header>
+    <p id="pesan-hasil" class="galat" role="alert"></p>
+
+    <section id="kerja" hidden>
+      <p id="kerja-judul" aria-live="polite"></p>
+      <div class="lajur" role="progressbar" aria-label="Kemajuan" aria-valuemin="0" aria-valuemax="100"><i></i></div>
+      <ol id="tahapan"></ol>
+      <p class="syarat">Halaman ini boleh ditutup. Proses tetap berjalan selama jendela PowerShell menyala.</p>
+    </section>
+
+    <ol id="transkrip"></ol>
+
+    <button type="button" id="ikuti" hidden>Kembali ke kata yang diputar</button>
+
+    <div id="pemutar" hidden>
+      <audio id="audio" preload="auto"></audio>
+      <button type="button" id="putar" aria-label="Putar"><svg><use href="#i-putar"/></svg></button>
+      <span class="waktu"><b id="kini">0:00</b> / <span id="total">0:00</span></span>
+      <div class="gelombang">
+        <canvas id="kanvas"></canvas>
+        <input type="range" id="posisi" min="0" max="0" step="0.1" value="0" aria-label="Posisi audio">
+        <p id="intip" hidden></p>
+      </div>
+      <label class="laju">Laju
+        <select id="laju"><option value="0.75">0,75x</option><option value="1" selected>1x</option><option value="1.25">1,25x</option><option value="1.5">1,5x</option><option value="2">2x</option></select>
+      </label>
+      <p class="pintasan"><kbd>Spasi</kbd> putar <kbd>←</kbd><kbd>→</kbd> 5 detik <kbd>/</kbd> cari</p>
+    </div>
+  </main>
+
+  <div id="tirai" hidden>Lepaskan untuk memakai rekaman ini</div>
+  <script type="module" src="/statis/utama.js"></script>
+</body>
+</html>

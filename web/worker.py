@@ -13,12 +13,16 @@ import threading
 import time
 import traceback
 import uuid
+import wave
 
 from . import db
 from .aturan import BATAS_BYTE, BATAS_DETIK, InputSalah
 
 # Tanpa ini transformers mengunduh salinan kedua model penyelaras (1,2 GB) di latar
 os.environ["DISABLE_SAFETENSORS_CONVERSION"] = "true"
+
+
+DIAM_DETIK = 120  # menganggur selama ini setelah bekerja, memori dilepas
 
 
 def ukur_durasi(berkas) -> float:
@@ -83,7 +87,32 @@ def potong(sumber, mulai: int, detik: int) -> str:
     return nama
 
 
-def transkripsi(berkas, model: str) -> list[dict]:
+def hitung_gelombang(berkas, jumlah=600) -> list[int]:
+    """Puncak suara per irisan, 0-100. Dibaca bertahap supaya rekaman 3 jam tetap ringan."""
+    import numpy as np
+
+    with wave.open(str(berkas)) as w:
+        per_irisan = max(1, -(-w.getnframes() // jumlah))
+        puncak = []
+        while data := w.readframes(per_irisan):
+            puncak.append(int(np.abs(np.frombuffer(data, np.int16).astype(np.int32)).max()))
+    tertinggi = max(puncak, default=0) or 1
+    return [round(p * 100 / tertinggi) for p in puncak]
+
+
+def susun_kata(s: dict) -> list[list]:
+    """[[teks, mulai, selesai]]. Kata tanpa waktu, misalnya angka, menempel ke kata sebelumnya."""
+    kata, akhir = [], float(s["start"])
+    for k in s.get("words", []):
+        mulai = float(k.get("start", akhir))
+        akhir = float(k.get("end", mulai))
+        kata.append([k["word"], mulai, akhir])
+    return kata
+
+
+def transkripsi(berkas, model: str, lapor) -> list[dict]:
+    """lapor(tahap, persen) dipanggil selama proses berjalan."""
+    lapor("siapkan", None)
     import torch
     import whisperx
 
@@ -100,18 +129,23 @@ def transkripsi(berkas, model: str) -> list[dict]:
 
     audio = whisperx.load_audio(str(berkas))
     mesin = whisperx.load_model(model, device, compute_type=tipe, language="id")
-    hasil = mesin.transcribe(audio, batch_size=4, language="id")
+    lapor("dengar", 0)
+    hasil = mesin.transcribe(audio, batch_size=4, language="id",
+                             progress_callback=lambda p: lapor("dengar", int(p)))
     del mesin  # bebaskan VRAM sebelum memuat model penyelaras waktu
     kosongkan()
     if not hasil["segments"]:
         return []
 
+    lapor("cocokkan", 0)
     penyelaras, meta = whisperx.load_align_model("id", device)
-    hasil = whisperx.align(hasil["segments"], penyelaras, meta, audio, device)
+    hasil = whisperx.align(hasil["segments"], penyelaras, meta, audio, device,
+                           progress_callback=lambda p: lapor("cocokkan", int(p)))
     del penyelaras
     kosongkan()
     return [
-        {"mulai": float(s["start"]), "selesai": float(s["end"]), "teks": s["text"].strip()}
+        {"mulai": float(s["start"]), "selesai": float(s["end"]), "teks": s["text"].strip(),
+         "kata": susun_kata(s)}
         for s in hasil["segments"]
     ]
 
@@ -121,6 +155,7 @@ def kerjakan(kerja: dict):
     try:
         sumber = kerja["sumber"]
         if not sumber:
+            db.catat_kemajuan(kerja["id"], "unduh")
             judul, sumber = unduh(kerja["link"])
             db.simpan_sumber(kerja["id"], judul, sumber)
         berkas = db.FOLDER_AUDIO / sumber
@@ -132,13 +167,17 @@ def kerjakan(kerja: dict):
         potongan = potong(berkas, kerja["mulai"], kerja["detik"])
 
         awal = time.monotonic()
-        segmen = transkripsi(db.FOLDER_AUDIO / potongan, kerja["model"])
+        segmen = transkripsi(db.FOLDER_AUDIO / potongan, kerja["model"],
+                             lambda tahap, persen: db.catat_kemajuan(kerja["id"], tahap, persen))
         lama = time.monotonic() - awal
         # Waktu disimpan menurut rekaman asli, bukan menurut potongannya
         for s in segmen:
             s["mulai"] += kerja["mulai"]
             s["selesai"] += kerja["mulai"]
-        db.tandai_selesai(kerja["id"], segmen, potongan, lama)
+            for k in s["kata"]:
+                k[1] += kerja["mulai"]
+                k[2] += kerja["mulai"]
+        db.tandai_selesai(kerja["id"], segmen, potongan, lama, hitung_gelombang(db.FOLDER_AUDIO / potongan))
     except Exception as e:
         if potongan:
             (db.FOLDER_AUDIO / potongan).unlink(missing_ok=True)
@@ -174,11 +213,17 @@ def main():
     db.siapkan()
     db.gagalkan_yang_terputus()
     bersihkan_sisa()
+    for r in db.tanpa_gelombang():  # hasil dari versi sebelum ada gelombang
+        db.simpan_gelombang(r["id"], hitung_gelombang(db.FOLDER_AUDIO / r["potongan"]))
     print("Worker siap.", flush=True)
+    terakhir = None
     while True:
         kerja = db.ambil_antrean()
         if kerja:
             print(f"Memproses #{kerja['id']} dengan model {kerja['model']}", flush=True)
             kerjakan(kerja)
+            terakhir = time.monotonic()
+        elif terakhir is not None and time.monotonic() - terakhir > DIAM_DETIK:
+            return  # PyTorch menahan sekitar 1,6 GB RAM. Server menyalakan worker baru yang ringan.
         else:
             time.sleep(1)

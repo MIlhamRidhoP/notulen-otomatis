@@ -50,13 +50,9 @@ def cari(id: int) -> dict:
 
 
 @app.get("/")
-def halaman_utama():
-    return FileResponse(STATIS / "utama.html")
-
-
 @app.get("/rekaman/{id}")
-def halaman_hasil(id: int):
-    return FileResponse(STATIS / "hasil.html")
+def halaman(id: int = 0):
+    return FileResponse(STATIS / "index.html")
 
 
 @app.post("/api/unggah", status_code=201)

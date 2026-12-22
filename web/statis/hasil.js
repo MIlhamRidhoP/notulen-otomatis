@@ -126,6 +126,37 @@ function temuanBerikut(arah) {
   keKata();
 }
 
+/* ---------- Salin ---------- */
+
+function teksSalinan(denganWaktu) {
+  if (denganWaktu) return kini.segmen.map((s) => `[${jam(s.mulai)}] ${s.teks}`).join("\n");
+  // Tanpa waktu: kalimat disambung, paragraf baru setelah jeda bicara 2 detik
+  return kini.segmen.reduce((teks, s, i, semua) => {
+    if (!i) return s.teks;
+    return teks + (s.mulai - semua[i - 1].selesai >= 2 ? "\n\n" : " ") + s.teks;
+  }, "");
+}
+
+function menuSalin(terbuka) {
+  $("menu-salin").hidden = !terbuka;
+  $("salin").setAttribute("aria-expanded", String(terbuka));
+}
+
+let kabarSalin;
+async function salin(denganWaktu) {
+  menuSalin(false);
+  $("salin").focus();
+  try {
+    await navigator.clipboard.writeText(teksSalinan(denganWaktu));
+    galat("");
+    $("salin").querySelector("span").textContent = "Tersalin";
+    clearTimeout(kabarSalin);
+    kabarSalin = setTimeout(() => { $("salin").querySelector("span").textContent = "Salin"; }, 2000);
+  } catch {
+    galat("Browser menolak akses papan klip. Blok teksnya lalu tekan Ctrl+C.");
+  }
+}
+
 /* ---------- Kepala dan proses ---------- */
 
 function gambarVersi(r, data) {
@@ -213,7 +244,7 @@ export async function perbaruiHasil(id, data) {
   gambarVersi(r, data);
   gambarProses(r);
   const selesai = r.status === "selesai";
-  $("kotak-cari").hidden = $("srt").hidden = !selesai;
+  $("kotak-cari").hidden = $("kotak-salin").hidden = $("srt").hidden = !selesai;
   $("hapus").disabled = r.status === "proses";
   if (kini?.id === id || (selesai && tertunda === id)) return;
 
@@ -318,6 +349,19 @@ export function siapkanHasil(a) {
       e.preventDefault();
       lompat(audio.currentTime + (e.key === "ArrowLeft" ? -5 : 5), false);
     }
+  });
+
+  $("salin").addEventListener("click", () => {
+    menuSalin($("menu-salin").hidden);
+    if (!$("menu-salin").hidden) $("menu-salin").querySelector("button").focus();
+  });
+  $("menu-salin").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-salin]");
+    if (b && kini) salin(b.dataset.salin === "waktu");
+  });
+  addEventListener("click", (e) => { if (!e.target.closest("#kotak-salin")) menuSalin(false); });
+  $("kotak-salin").addEventListener("keydown", (e) => {
+    if (e.key === "Escape") { menuSalin(false); $("salin").focus(); }
   });
 
   $("hapus").addEventListener("click", () => { $("yakin").hidden = false; $("hapus-batal").focus(); });

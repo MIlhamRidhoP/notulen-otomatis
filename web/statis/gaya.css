@@ -139,6 +139,10 @@ legend { padding: 0; margin-bottom: .6rem; font-weight: 600; }
 .cari:focus-within { outline: 3px solid var(--bolpoin); outline-offset: 1px; }
 .cari input { flex: 1; width: 100%; min-width: 0; border: 0; outline: 0; background: none; }
 #temuan { font-size: .85rem; color: var(--pudar); white-space: nowrap; }
+#kotak-salin { position: relative; }
+#menu-salin { position: absolute; top: calc(100% + .3rem); left: 0; z-index: 4; display: grid; min-width: 11rem; padding: .3rem; background: var(--kertas); border: 1px solid var(--tinta); border-radius: 4px; }
+#menu-salin button { min-height: 2.75rem; padding: 0 .7rem; border: 0; border-radius: 2px; background: none; text-align: left; font-weight: 600; }
+#menu-salin button:hover { background: var(--stabilo-muda); }
 #yakin { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; margin-top: .6rem; }
 #pesan-hasil { padding: 0 clamp(1rem, 4vw, 3rem) 1rem; }
 

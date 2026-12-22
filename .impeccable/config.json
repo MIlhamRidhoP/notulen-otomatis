@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "marquee",
+        "value": "*",
+        "files": [
+          "web/statis/index.html"
+        ],
+        "createdAt": "2026-12-22T04:48:30.330Z",
+        "reason": "Claude: gerak hanya pada bilah kemajuan tanpa persen (.lajur.mencari), bukan konten berjalan"
+      },
+      {
+        "rule": "cramped-padding",
+        "value": "*",
+        "files": [
+          "web/statis/index.html"
+        ],
+        "createdAt": "2026-12-22T04:48:30.922Z",
+        "reason": "Claude: .ruas adalah tombol berjajar yang tiap tombolnya punya padding 0.9rem; .pemilih dan .lajur adalah bidang gambar tanpa teks"
+      }
+    ]
+  }
+}

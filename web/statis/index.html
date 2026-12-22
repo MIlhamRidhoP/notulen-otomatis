@@ -23,7 +23,7 @@
 
   <aside>
     <a href="/" class="merek" data-rute>Notulen</a>
-    <a href="/" class="baru" data-rute><svg><use href="#i-tambah"/></svg>Rekaman baru</a>
+    <a href="/" class="baru" data-rute><svg aria-hidden="true"><use href="#i-tambah"/></svg>Rekaman baru</a>
     <nav aria-label="Rekaman"><ul id="daftar"></ul></nav>
     <p id="daftar-kosong" hidden>Rekaman yang Anda proses akan tersimpan di sini.</p>
     <p class="kaki">Semua diproses dan disimpan di laptop ini.</p>
@@ -32,7 +32,7 @@
   <main id="baru" hidden>
     <form id="formulir">
       <div id="taruh">
-        <canvas id="kanvas-contoh" aria-hidden="true"></canvas>
+        <canvas id="kanvas-contoh">Contoh gelombang suara</canvas>
         <h1>Taruh rekaman di mana saja di halaman ini</h1>
         <div class="sumber">
           <label class="pilih">Pilih file<input type="file" id="file" accept="audio/*,video/*,.mkv"></label>
@@ -45,7 +45,7 @@
       <div id="atur" hidden>
         <header>
           <div>
-            <h1 id="nama-sumber"></h1>
+            <h1 id="nama-sumber">Rekaman baru</h1>
             <p id="info-sumber"></p>
           </div>
           <button type="button" id="ganti" class="polos">Ganti rekaman</button>
@@ -66,7 +66,7 @@
               <label><input type="radio" name="detik" value="0"><span>Sampai habis</span></label>
             </div>
             <label class="mulai">Mulai dari <input id="mulai" value="0:00" autocomplete="off" spellcheck="false"></label>
-            <button type="button" id="dengar" class="polos"><svg><use href="#i-putar"/></svg><span>Dengarkan titik ini</span></button>
+            <button type="button" id="dengar" class="polos"><svg aria-hidden="true"><use href="#i-putar"/></svg><span>Dengarkan titik ini</span></button>
           </fieldset>
           <fieldset class="model">
             <legend>Model</legend>
@@ -89,21 +89,21 @@
 
   <main id="hasil" hidden>
     <header class="kepala">
-      <a href="/" class="kembali" data-rute><svg><use href="#i-kembali"/></svg>Semua rekaman</a>
-      <h1 id="judul"></h1>
+      <a href="/" class="kembali" data-rute><svg aria-hidden="true"><use href="#i-kembali"/></svg>Semua rekaman</a>
+      <h1 id="judul">Memuat rekaman</h1>
       <p id="info"></p>
       <div class="alat">
         <div id="versi" class="ruas" role="group" aria-label="Versi model"></div>
         <div id="kotak-salin">
-          <button type="button" id="salin" class="tombol" aria-expanded="false" aria-controls="menu-salin"><svg><use href="#i-salin"/></svg><span aria-live="polite">Salin</span></button>
+          <button type="button" id="salin" class="tombol" aria-expanded="false" aria-controls="menu-salin"><svg aria-hidden="true"><use href="#i-salin"/></svg><span aria-live="polite">Salin</span></button>
           <div id="menu-salin" hidden>
             <button type="button" data-salin="teks">Teks saja</button>
             <button type="button" data-salin="waktu">Dengan waktu</button>
           </div>
         </div>
-        <a id="srt" class="tombol" download><svg><use href="#i-unduh"/></svg>SRT</a>
-        <button type="button" id="hapus" class="tombol merah" aria-label="Hapus versi ini"><svg><use href="#i-hapus"/></svg></button>
-        <label class="cari" id="kotak-cari"><svg><use href="#i-cari"/></svg><input type="search" id="cari" placeholder="Cari kata" aria-label="Cari kata di transkrip"><output id="temuan"></output></label>
+        <a id="srt" class="tombol" download><svg aria-hidden="true"><use href="#i-unduh"/></svg>SRT</a>
+        <button type="button" id="hapus" class="tombol merah" aria-label="Hapus versi ini"><svg aria-hidden="true"><use href="#i-hapus"/></svg></button>
+        <label class="cari" id="kotak-cari"><svg aria-hidden="true"><use href="#i-cari"/></svg><input type="search" id="cari" placeholder="Cari kata" aria-label="Cari kata di transkrip"><output id="temuan"></output></label>
       </div>
       <div id="yakin" hidden>
         <p>Hapus transkrip dan audio versi ini? Tidak bisa dikembalikan.</p>
@@ -126,7 +126,7 @@
 
     <div id="pemutar" hidden>
       <audio id="audio" preload="auto"></audio>
-      <button type="button" id="putar" aria-label="Putar"><svg><use href="#i-putar"/></svg></button>
+      <button type="button" id="putar" aria-label="Putar"><svg aria-hidden="true"><use href="#i-putar"/></svg></button>
       <span class="waktu"><b id="kini">0:00</b> / <span id="total">0:00</span></span>
       <div class="gelombang">
         <canvas id="kanvas"></canvas>

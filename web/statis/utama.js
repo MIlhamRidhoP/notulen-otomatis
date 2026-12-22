@@ -20,7 +20,7 @@ function tampilkanRute() {
   $("baru").hidden = Boolean(id);
   $("hasil").hidden = !id;
   if (id) {
-    perbaruiHasil(id, data);
+    perbaruiHasil(id, data).catch(console.error);
   } else {
     tutupHasil();
     document.title = "Notulen";
@@ -68,7 +68,7 @@ export async function segarkan() {
   terakhir = teks;
   data = baru;
   gambarDaftar();
-  if (idKini()) perbaruiHasil(idKini(), data);
+  if (idKini()) perbaruiHasil(idKini(), data).catch(console.error);
 }
 
 document.addEventListener("click", (e) => {

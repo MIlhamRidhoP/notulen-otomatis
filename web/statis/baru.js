@@ -219,7 +219,7 @@ export function siapkanBaru({ buka, segarkan }) {
     dalam = 0;
     $("tirai").hidden = true;
     buka("/");
-    pakaiFile(e.dataTransfer.files[0]);
+    pakaiFile(e.dataTransfer.files[0]).catch((err) => galat(err.message));
   });
 
   $("formulir").addEventListener("submit", async (e) => {

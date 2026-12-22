@@ -31,7 +31,7 @@ export function jam(detik) {
 
 /** "5:00" menjadi 300. NaN kalau tidak terbaca; pemeriksaan resminya ada di server. */
 export function bacaJam(teks) {
-  if (!/^\d+(:\d{1,2}){0,2}$/.test(teks.trim())) return NaN;
+  if (!/^\d+(:\d{1,2}){0,2}$/.test(teks.trim())) return Number.NaN;
   return teks.trim().split(":").reduce((a, b) => a * 60 + Number(b), 0);
 }
 

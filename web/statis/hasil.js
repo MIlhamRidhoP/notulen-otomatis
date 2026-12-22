@@ -357,7 +357,7 @@ export function siapkanHasil(a) {
   });
   $("menu-salin").addEventListener("click", (e) => {
     const b = e.target.closest("[data-salin]");
-    if (b && kini) salin(b.dataset.salin === "waktu");
+    if (b && kini) salin(b.dataset.salin === "waktu").catch((err) => galat(err.message));
   });
   addEventListener("click", (e) => { if (!e.target.closest("#kotak-salin")) menuSalin(false); });
   $("kotak-salin").addEventListener("keydown", (e) => {

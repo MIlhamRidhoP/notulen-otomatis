@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Notulen Otomatis</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="/statis/gaya.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Notulen Otomatis</h1>
+      <p class="redup">Rekaman menjadi transkrip berpenanda waktu. Diproses di laptop ini.</p>
+    </header>
+
+    <form id="formulir" class="panel">
+      <fieldset class="pilihan">
+        <legend>Sumber</legend>
+        <label><input type="radio" name="asal" value="file" checked> Upload file</label>
+        <label><input type="radio" name="asal" value="link"> Link YouTube / TikTok</label>
+      </fieldset>
+
+      <div id="bagian-file">
+        <label for="file">File audio atau video, maksimal 1 GB dan 3 jam</label>
+        <input type="file" id="file" accept="audio/*,video/*,.mkv">
+      </div>
+      <div id="bagian-link" hidden>
+        <label for="link">Link video sendiri atau yang boleh diunduh</label>
+        <input type="url" id="link" placeholder="https://www.youtube.com/watch?v=...">
+      </div>
+
+      <div class="kolom">
+        <div>
+          <label for="model">Model</label>
+          <select id="model">
+            <option value="small">small (cepat)</option>
+            <option value="medium">medium (sedang)</option>
+            <option value="large-v2">large-v2 (paling lambat)</option>
+          </select>
+        </div>
+        <div>
+          <label for="detik">Bagian yang diproses</label>
+          <select id="detik">
+            <option value="180">3 menit, untuk uji coba</option>
+            <option value="0">Sampai habis</option>
+          </select>
+        </div>
+        <div>
+          <label for="mulai">Mulai dari</label>
+          <input id="mulai" placeholder="0:00" inputmode="numeric" autocomplete="off">
+        </div>
+      </div>
+
+      <button type="submit" id="kirim">Proses</button>
+      <progress id="kemajuan" max="100" value="0" hidden aria-label="Kemajuan upload"></progress>
+      <p id="pesan" class="galat" role="alert"></p>
+    </form>
+
+    <section>
+      <h2>Rekaman</h2>
+      <p id="kosong" class="redup" hidden>Belum ada rekaman. Tambahkan lewat formulir di atas.</p>
+      <ul id="daftar"></ul>
+    </section>
+  </main>
+  <script type="module" src="/statis/utama.js"></script>
+</body>
+</html>

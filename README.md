@@ -24,6 +24,16 @@ Bahasa rekaman bisa Indonesia, Inggris, atau otomatis. Pilihan yang salah membua
 
 `tes.ps1` melakukan transkripsi yang sama tanpa web. Hasilnya di `hasil\<model>\`.
 
+## Pakai dari chat Claude Desktop
+
+Buat ekstensinya, lalu pasang `hasil\notulen.mcpb` lewat Settings > Extensions di Claude Desktop:
+
+```powershell
+cd C:\repo\notulen; .\.venv\Scripts\python.exe -m web.ekstensi
+```
+
+Setelah itu chat bisa diminta mentranskripsikan link atau file di laptop ini. Sebutkan lokasi lengkap filenya, karena file yang dilampirkan ke chat tidak terbaca. Kalau server mati, ekstensi menyalakannya. Ekstensi tidak bisa menghapus rekaman.
+
 ## Cara kerja
 
 ```
@@ -47,6 +57,7 @@ C:\repo\notulen\.venv\Scripts\python.exe -m pytest C:\repo\notulen\tests
 
 - `audio/` dan `hasil/` tidak masuk Git karena bisa berisi percakapan pribadi.
 - Transkripsi berjalan di laptop. Internet hanya dipakai untuk mengunduh paket, model, dan audio dari link.
+- Kalau dipakai dari Claude, audionya tetap di laptop, tetapi teks transkrip yang dibaca Claude terkirim ke Anthropic. Untuk rekaman rahasia, pakai halaman webnya saja.
 - Pakai link untuk video sendiri atau yang memang boleh diunduh. Demo publik nanti hanya memakai fitur upload.
 
 ## Rencana

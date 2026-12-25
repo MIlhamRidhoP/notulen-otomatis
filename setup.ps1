@@ -64,6 +64,9 @@ Cek "memasang yt-dlp"
 # Untuk halaman web (jalankan.ps1) dan tesnya
 & $python -m pip install fastapi==0.168.4 uvicorn==0.58.0 pytest==9.2.0 httpx==0.29.0
 Cek "memasang paket web"
+# Untuk ekstensi Claude Desktop (web/mcp_lokal.py)
+& $python -m pip install mcp==2.4.1
+Cek "memasang paket MCP"
 
 & $python -c "import torch; print('GPU dipakai:', torch.cuda.get_device_name(0) if torch.cuda.is_available() else 'tidak ada, memakai CPU')"
 Cek "memeriksa PyTorch"

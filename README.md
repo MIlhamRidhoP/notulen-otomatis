@@ -20,6 +20,8 @@ powershell -ExecutionPolicy Bypass -File C:\repo\notulen\jalankan.ps1
 
 Pemakaian pertama tiap model lebih lama karena mengunduh modelnya dulu (0,5 sampai 3 GB).
 
+Bahasa rekaman bisa Indonesia, Inggris, atau otomatis. Pilihan yang salah membuat teksnya kacau atau berubah jadi terjemahan. Otomatis menebak dari 30 detik pertama, jadi pilih sendiri kalau awalnya musik atau hening. Bahasa lain yang terdeteksi otomatis bisa jadi hanya punya waktu per kalimat, bukan per kata.
+
 `tes.ps1` melakukan transkripsi yang sama tanpa web. Hasilnya di `hasil\<model>\`.
 
 ## Cara kerja

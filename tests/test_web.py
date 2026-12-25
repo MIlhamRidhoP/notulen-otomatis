@@ -39,7 +39,7 @@ def wav(tmp_path):
 
 @pytest.fixture
 def transkripsi_tiruan(monkeypatch):
-    monkeypatch.setattr(worker, "transkripsi", lambda berkas, model, lapor: copy.deepcopy(SEGMEN))
+    monkeypatch.setattr(worker, "transkripsi", lambda berkas, model, bahasa, lapor: (copy.deepcopy(SEGMEN), "en" if bahasa == "auto" else bahasa))
 
 
 def unggah(klien, isi, nama="rapat.wav", **opsi):
@@ -100,7 +100,7 @@ def test_unggah_masuk_antrean_dengan_nama_acak(klien, wav):
 
 @pytest.mark.parametrize("nama, opsi", [
     ("virus.exe", {}), ("tanpaekstensi", {}), ("a.mp3", {"model": "raksasa"}),
-    ("a.mp3", {"mulai": "xx"}), ("a.mp3", {"detik": -1}),
+    ("a.mp3", {"mulai": "xx"}), ("a.mp3", {"detik": -1}), ("a.mp3", {"bahasa": "xx"}),
 ])
 def test_unggah_ditolak(klien, nama, opsi):
     assert unggah(klien, b"isi", nama=nama, **opsi).status_code == 400
@@ -117,6 +117,7 @@ def test_link_api(klien):
     isi = {"link": "https://youtu.be/a", "model": "small", "detik": 180}
     assert klien.post("/api/link", json=isi).status_code == 201
     assert klien.post("/api/link", json={**isi, "link": "https://jahat.id/a"}).status_code == 400
+    assert klien.post("/api/link", json={**isi, "bahasa": "xx"}).status_code == 400
 
 
 def test_situs_lain_ditolak(klien):
@@ -202,6 +203,7 @@ def test_database_lama_dilengkapi(tmp_path, monkeypatch):
     db.siapkan()
     db.siapkan()  # aman diulang
     assert db.ambil(1)["judul"] == "lama" and db.ambil(1)["gelombang"] == []
+    assert db.ambil(1)["bahasa"] == "id"  # dulu semua dikunci ke Indonesia
 
 
 def test_antrean_urut_dan_terputus(klien, wav):
@@ -245,6 +247,65 @@ def test_ulang_dan_hapus(klien, wav, transkripsi_tiruan):
     worker.kerjakan(kerja)
     assert klien.delete(f"/api/rekaman/{dua}").status_code == 204
     assert berkas_audio() == []
+
+
+@pytest.mark.parametrize("bahasa, terdeteksi", [("id", None), ("en", None), ("auto", "en")])
+def test_bahasa_sampai_ke_hasil(klien, wav, transkripsi_tiruan, bahasa, terdeteksi):
+    id = unggah(klien, wav, bahasa=bahasa).json()["id"]
+    worker.kerjakan(db.ambil_antrean())
+    r = klien.get("/api/rekaman").json()[0]
+    assert (r["status"], r["bahasa"], r["terdeteksi"]) == ("selesai", bahasa, terdeteksi)
+    assert f"-small-{bahasa}.srt" in klien.get(f"/api/rekaman/{id}/srt").headers["content-disposition"]
+
+
+def test_ulang_dengan_bahasa_lain(klien, wav):
+    asal = unggah(klien, wav, bahasa="en").json()["id"]
+    def ulang(**isi):
+        return klien.post(f"/api/rekaman/{asal}/ulang", json={"model": "small", **isi})
+    assert db.ambil(ulang(bahasa="auto").json()["id"])["bahasa"] == "auto"
+    assert db.ambil(ulang().json()["id"])["bahasa"] == "en"  # tanpa pilihan, ikut asalnya
+    assert ulang(bahasa="xx").status_code == 400
+
+
+@pytest.fixture
+def whisperx_tiruan(monkeypatch):
+    """Mencatat bahasa yang diminta. Penyelaras hanya ada untuk id dan en, seperti bahasa langka di aslinya."""
+    import types
+    import whisperx
+    catatan = []
+
+    def muat(model, device, compute_type, language):
+        catatan.append(language)
+        def dengar(audio, batch_size, language, progress_callback):
+            catatan.append(language)
+            return {"segments": [{"text": " Halo.", "start": 1, "end": 2}], "language": language or catatan[0] or "xx"}
+        return types.SimpleNamespace(transcribe=dengar)
+
+    def penyelaras(kode, device):
+        catatan.append(kode)
+        if kode not in ("id", "en"):
+            raise ValueError("No default align-model")
+        return None, None
+
+    monkeypatch.setattr(whisperx, "load_audio", lambda b: None)
+    monkeypatch.setattr(whisperx, "load_model", muat)
+    monkeypatch.setattr(whisperx, "load_align_model", penyelaras)
+    monkeypatch.setattr(whisperx, "align", lambda seg, *a, **k: {"segments": [
+        {**seg[0], "words": [{"word": "Halo.", "start": 1, "end": 2}]}]})
+    return catatan
+
+
+@pytest.mark.parametrize("bahasa", ["id", "en"])
+def test_bahasa_pilihan_dipakai_di_semua_langkah(whisperx_tiruan, bahasa):
+    segmen, terpakai = worker.transkripsi("x", "small", bahasa, lambda *_: None)
+    assert whisperx_tiruan == [bahasa] * 3 and terpakai == bahasa
+    assert segmen[0]["kata"] == [["Halo.", 1, 2]]
+
+
+def test_bahasa_tanpa_penyelaras_tetap_jadi_teks(whisperx_tiruan):
+    segmen, terpakai = worker.transkripsi("x", "small", "auto", lambda *_: None)
+    assert whisperx_tiruan == [None, None, "xx"] and terpakai == "xx"
+    assert segmen == [{"mulai": 1, "selesai": 2, "teks": "Halo.", "kata": []}]
 
 
 def _muat_whisperx():

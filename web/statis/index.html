@@ -68,6 +68,15 @@
             <label class="mulai">Mulai dari <input id="mulai" value="0:00" autocomplete="off" spellcheck="false"></label>
             <button type="button" id="dengar" class="polos"><svg aria-hidden="true"><use href="#i-putar"/></svg><span>Dengarkan titik ini</span></button>
           </fieldset>
+          <fieldset>
+            <legend>Bahasa rekaman</legend>
+            <div class="ruas">
+              <label><input type="radio" name="bahasa" value="id" checked><span>Indonesia</span></label>
+              <label><input type="radio" name="bahasa" value="en"><span>Inggris</span></label>
+              <label><input type="radio" name="bahasa" value="auto"><span>Otomatis</span></label>
+            </div>
+            <p class="syarat">Otomatis menebak dari 30 detik pertama. Pilih sendiri kalau awalnya musik atau hening.</p>
+          </fieldset>
           <fieldset class="model">
             <legend>Model</legend>
             <label><input type="radio" name="model" value="small"><span><b>small</b> Paling cepat, ejaan sering meleset</span></label>
@@ -94,6 +103,9 @@
       <p id="info"></p>
       <div class="alat">
         <div id="versi" class="ruas" role="group" aria-label="Versi model"></div>
+        <div id="versi-bahasa" class="ruas" role="group" aria-label="Versi bahasa"></div>
+      </div>
+      <div class="alat">
         <div id="kotak-salin">
           <button type="button" id="salin" class="tombol" aria-expanded="false" aria-controls="menu-salin"><svg aria-hidden="true"><use href="#i-salin"/></svg><span aria-live="polite">Salin</span></button>
           <div id="menu-salin" hidden>

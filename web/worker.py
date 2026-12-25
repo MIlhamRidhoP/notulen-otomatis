@@ -110,8 +110,13 @@ def susun_kata(s: dict) -> list[list]:
     return kata
 
 
-def transkripsi(berkas, model: str, lapor) -> list[dict]:
-    """lapor(tahap, persen) dipanggil selama proses berjalan."""
+def ubah_segmen(s: dict) -> dict:
+    return {"mulai": float(s["start"]), "selesai": float(s["end"]), "teks": s["text"].strip(),
+            "kata": susun_kata(s)}
+
+
+def transkripsi(berkas, model: str, bahasa: str, lapor) -> tuple[list[dict], str]:
+    """Hasil: (segmen, kode bahasa yang dipakai). lapor(tahap, persen) dipanggil selama proses berjalan."""
     lapor("siapkan", None)
     import torch
     import whisperx
@@ -127,27 +132,31 @@ def transkripsi(berkas, model: str, lapor) -> list[dict]:
         if device == "cuda":
             torch.cuda.empty_cache()
 
+    dipilih = None if bahasa == "auto" else bahasa  # None: ditebak dari 30 detik pertama
     audio = whisperx.load_audio(str(berkas))
-    mesin = whisperx.load_model(model, device, compute_type=tipe, language="id")
+    mesin = whisperx.load_model(model, device, compute_type=tipe, language=dipilih)
     lapor("dengar", 0)
-    hasil = mesin.transcribe(audio, batch_size=4, language="id",
+    hasil = mesin.transcribe(audio, batch_size=4, language=dipilih,
                              progress_callback=lambda p: lapor("dengar", int(p)))
     del mesin  # bebaskan VRAM sebelum memuat model penyelaras waktu
     kosongkan()
+    terpakai = hasil["language"]
     if not hasil["segments"]:
-        return []
+        return [], terpakai
 
     lapor("cocokkan", 0)
-    penyelaras, meta = whisperx.load_align_model("id", device)
+    try:
+        penyelaras, meta = whisperx.load_align_model(terpakai, device)
+    except (ValueError, OSError) as e:
+        # Bahasa tanpa penyelaras, atau penyelarasnya gagal diunduh. Teksnya tetap berguna
+        # walau waktunya hanya per kalimat.
+        print(f"Tanpa waktu per kata: {e}", file=sys.stderr)
+        return [ubah_segmen(s) for s in hasil["segments"]], terpakai
     hasil = whisperx.align(hasil["segments"], penyelaras, meta, audio, device,
                            progress_callback=lambda p: lapor("cocokkan", int(p)))
     del penyelaras
     kosongkan()
-    return [
-        {"mulai": float(s["start"]), "selesai": float(s["end"]), "teks": s["text"].strip(),
-         "kata": susun_kata(s)}
-        for s in hasil["segments"]
-    ]
+    return [ubah_segmen(s) for s in hasil["segments"]], terpakai
 
 
 def kerjakan(kerja: dict):
@@ -167,8 +176,8 @@ def kerjakan(kerja: dict):
         potongan = potong(berkas, kerja["mulai"], kerja["detik"])
 
         awal = time.monotonic()
-        segmen = transkripsi(db.FOLDER_AUDIO / potongan, kerja["model"],
-                             lambda tahap, persen: db.catat_kemajuan(kerja["id"], tahap, persen))
+        segmen, terpakai = transkripsi(db.FOLDER_AUDIO / potongan, kerja["model"], kerja["bahasa"],
+                                       lambda tahap, persen: db.catat_kemajuan(kerja["id"], tahap, persen))
         lama = time.monotonic() - awal
         # Waktu disimpan menurut rekaman asli, bukan menurut potongannya
         for s in segmen:
@@ -177,7 +186,8 @@ def kerjakan(kerja: dict):
             for k in s["kata"]:
                 k[1] += kerja["mulai"]
                 k[2] += kerja["mulai"]
-        db.tandai_selesai(kerja["id"], segmen, potongan, lama, hitung_gelombang(db.FOLDER_AUDIO / potongan))
+        db.tandai_selesai(kerja["id"], segmen, potongan, lama, hitung_gelombang(db.FOLDER_AUDIO / potongan),
+                          terpakai if kerja["bahasa"] == "auto" else None)
     except Exception as e:
         if potongan:
             (db.FOLDER_AUDIO / potongan).unlink(missing_ok=True)
@@ -220,7 +230,7 @@ def main():
     while True:
         kerja = db.ambil_antrean()
         if kerja:
-            print(f"Memproses #{kerja['id']} dengan model {kerja['model']}", flush=True)
+            print(f"Memproses #{kerja['id']} dengan model {kerja['model']}, bahasa {kerja['bahasa']}", flush=True)
             kerjakan(kerja)
             terakhir = time.monotonic()
         elif terakhir is not None and time.monotonic() - terakhir > DIAM_DETIK:

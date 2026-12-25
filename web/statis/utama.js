@@ -6,7 +6,7 @@ import { perbaruiHasil, siapkanHasil, tutupHasil } from "./hasil.js";
 let data = [];
 const idKini = () => Number(location.pathname.match(/^\/rekaman\/(\d+)$/)?.[1]) || null;
 
-/** Rekaman dengan sumber dan bagian yang sama hanya beda model, jadi tampil sebagai satu. */
+/** Rekaman dengan sumber dan bagian yang sama hanya beda model atau bahasa, jadi tampil sebagai satu. */
 export const kunci = (r) => (r.sumber ? `${r.sumber}|${r.mulai}|${r.detik}` : `id${r.id}`);
 
 export function buka(alamat) {

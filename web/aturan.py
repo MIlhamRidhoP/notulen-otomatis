@@ -3,6 +3,7 @@ import re
 from urllib.parse import urlsplit
 
 MODEL = ("small", "medium", "large-v2")
+BAHASA = ("id", "en", "auto")
 BATAS_BYTE = 1024**3  # 1 GB
 BATAS_DETIK = 3 * 3600  # 3 jam
 EKSTENSI = {
@@ -32,6 +33,12 @@ def periksa_model(model: str) -> str:
     if model not in MODEL:
         raise InputSalah("Model tidak dikenal.")
     return model
+
+
+def periksa_bahasa(bahasa: str) -> str:
+    if bahasa not in BAHASA:
+        raise InputSalah("Bahasa tidak dikenal.")
+    return bahasa
 
 
 def periksa_ekstensi(nama: str) -> str:

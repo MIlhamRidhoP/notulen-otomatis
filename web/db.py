@@ -32,6 +32,8 @@ KOLOM_BARU = {
     "gelombang": "TEXT",  # JSON tinggi gelombang suara 0-100, untuk pemutar
     "tahap": "TEXT",      # unduh, siapkan, dengar, atau cocokkan, selama status proses
     "persen": "INTEGER",
+    "bahasa": "TEXT NOT NULL DEFAULT 'id'",  # id, en, atau auto. Hasil lama semuanya id.
+    "terdeteksi": "TEXT",  # kode bahasa hasil tebakan, hanya untuk auto
 }
 
 
@@ -57,19 +59,19 @@ def siapkan():
                 kon.execute(f"ALTER TABLE rekaman ADD COLUMN {nama} {tipe}")
 
 
-def tambah(judul, model, mulai, detik, link=None, sumber=None) -> int:
+def tambah(judul, model, mulai, detik, link=None, sumber=None, bahasa="id") -> int:
     with buka() as kon:
         return kon.execute(
-            "INSERT INTO rekaman (judul, model, mulai, detik, link, sumber) VALUES (?, ?, ?, ?, ?, ?)",
-            (judul, model, mulai, detik, link, sumber),
+            "INSERT INTO rekaman (judul, model, mulai, detik, link, sumber, bahasa) VALUES (?, ?, ?, ?, ?, ?, ?)",
+            (judul, model, mulai, detik, link, sumber, bahasa),
         ).lastrowid
 
 
 def daftar() -> list[dict]:
     with buka() as kon:
         baris = kon.execute(
-            "SELECT id, judul, link, sumber, model, mulai, detik, status, pesan, lama_proses, tahap, persen, dibuat"
-            " FROM rekaman ORDER BY id DESC"
+            "SELECT id, judul, link, sumber, model, mulai, detik, status, pesan, lama_proses, tahap, persen, dibuat,"
+            " bahasa, terdeteksi FROM rekaman ORDER BY id DESC"
         )
         return [dict(b) for b in baris]
 
@@ -102,12 +104,12 @@ def catat_kemajuan(id, tahap, persen=None):
         kon.execute("UPDATE rekaman SET tahap = ?, persen = ? WHERE id = ?", (tahap, persen, id))
 
 
-def tandai_selesai(id, segmen, potongan, lama_proses, gelombang):
+def tandai_selesai(id, segmen, potongan, lama_proses, gelombang, terdeteksi=None):
     with buka() as kon:
         kon.execute(
-            "UPDATE rekaman SET status = 'selesai', segmen = ?, potongan = ?, lama_proses = ?, gelombang = ?"
-            " WHERE id = ?",
-            (json.dumps(segmen, ensure_ascii=False), potongan, lama_proses, json.dumps(gelombang), id),
+            "UPDATE rekaman SET status = 'selesai', segmen = ?, potongan = ?, lama_proses = ?, gelombang = ?,"
+            " terdeteksi = ? WHERE id = ?",
+            (json.dumps(segmen, ensure_ascii=False), potongan, lama_proses, json.dumps(gelombang), terdeteksi, id),
         )
 
 

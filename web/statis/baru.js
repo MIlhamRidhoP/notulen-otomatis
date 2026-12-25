@@ -229,6 +229,7 @@ export function siapkanBaru({ buka, segarkan }) {
     berhentiDengar();
     const opsi = {
       model: document.querySelector("[name=model]:checked").value,
+      bahasa: document.querySelector("[name=bahasa]:checked").value,
       mulai: $("mulai").value,
       // Bagian yang melewati akhir rekaman sama saja dengan "sampai habis"
       detik: durasi && Number($("geser").value) + panjang() >= durasi ? 0 : panjang(),

@@ -1,8 +1,10 @@
-/* Layar hasil: transkrip yang ikut suara, pemutar bergelombang, dan versi per model. */
+/* Layar hasil: transkrip yang ikut suara, pemutar bergelombang, dan versi per model dan bahasa. */
 import { $, elemen, gambarGelombang, jam, kirimJson, panggil } from "./umum.js";
 import { kunci } from "./utama.js";
 
-const MODEL = ["small", "medium", "large-v2"];
+const MODEL = [["small", "small"], ["medium", "medium"], ["large-v2", "large-v2"]];
+const BAHASA = [["id", "Indonesia"], ["en", "Inggris"], ["auto", "Otomatis"]];
+const namaBahasa = new Intl.DisplayNames(["id"], { type: "language" });
 const audio = $("audio");
 let kini = null;      // rekaman yang tampil, lengkap dengan segmen
 let tertunda = null;  // id yang sedang dimuat
@@ -159,23 +161,25 @@ async function salin(denganWaktu) {
 
 /* ---------- Kepala dan proses ---------- */
 
-function gambarVersi(r, data) {
+/** Satu tombol per model atau bahasa. Pilihan yang satunya lagi tetap sama. */
+function gambarVersi(r, data, wadah, sifat, pilihan) {
   const saudara = data.filter((v) => kunci(v) === kunci(r));
-  $("versi").replaceChildren(...MODEL.map((m) => {
-    const cocok = saudara.filter((v) => v.model === m);
+  wadah.replaceChildren(...pilihan.map(([nilai, nama]) => {
+    const minta = { model: r.model, bahasa: r.bahasa, [sifat]: nilai };
+    const cocok = saudara.filter((v) => v.model === minta.model && v.bahasa === minta.bahasa);
     const ada = cocok.find((v) => v.id === r.id) ?? cocok.find((v) => v.status === "selesai") ?? cocok[0];
-    const b = elemen("button", { type: "button", textContent: m });
-    b.setAttribute("aria-pressed", String(m === r.model));
+    const b = elemen("button", { type: "button", textContent: nama });
+    b.setAttribute("aria-pressed", String(nilai === r[sifat]));
     if (ada) {
       b.addEventListener("click", () => aksi.buka(`/rekaman/${ada.id}`));
     } else {
       b.classList.add("belum");
       b.prepend(ikon("tambah"));
-      b.title = `Proses bagian yang sama dengan ${m}`;
+      b.title = `Proses bagian yang sama dengan ${sifat} ${nama}`;
       b.addEventListener("click", async () => {
         b.disabled = true;
         try {
-          const baru = await kirimJson(`/api/rekaman/${r.id}/ulang`, { model: m });
+          const baru = await kirimJson(`/api/rekaman/${r.id}/ulang`, minta);
           await aksi.segarkan();
           aksi.buka(`/rekaman/${baru.id}`);
         } catch (e) { galat(e.message); b.disabled = false; }
@@ -217,6 +221,8 @@ function gambarProses(r) {
   }));
 }
 
+const alat = (tampil) => document.querySelectorAll(".alat").forEach((a) => { a.hidden = !tampil; });
+
 export function tutupHasil() {
   audio.pause();
   if (audio.src) { audio.removeAttribute("src"); audio.load(); }
@@ -231,24 +237,26 @@ export async function perbaruiHasil(id, data) {
     tutupHasil();
     $("transkrip").replaceChildren();
     $("kerja").hidden = true;
-    document.querySelector(".alat").hidden = true;
+    alat(false);
     $("judul").textContent = "Rekaman tidak ditemukan";
     $("info").textContent = "Mungkin sudah dihapus.";
     return;
   }
-  document.querySelector(".alat").hidden = false;
+  alat(true);
   document.title = `${r.judul} - Notulen`;
   $("judul").textContent = r.judul;
   const bagian = r.detik ? `${jam(r.mulai)} sampai ${jam(r.mulai + r.detik)}` : r.mulai ? `Mulai ${jam(r.mulai)}` : "Rekaman utuh";
-  $("info").textContent = bagian + (r.lama_proses ? `, selesai dalam ${Math.round(r.lama_proses)} detik` : "");
-  gambarVersi(r, data);
+  const terdengar = r.terdeteksi ? `, terdeteksi bahasa ${namaBahasa.of(r.terdeteksi)}` : "";
+  $("info").textContent = bagian + terdengar + (r.lama_proses ? `, selesai dalam ${Math.round(r.lama_proses)} detik` : "");
+  gambarVersi(r, data, $("versi"), "model", MODEL);
+  gambarVersi(r, data, $("versi-bahasa"), "bahasa", BAHASA);
   gambarProses(r);
   const selesai = r.status === "selesai";
   $("kotak-cari").hidden = $("kotak-salin").hidden = $("srt").hidden = !selesai;
   $("hapus").disabled = r.status === "proses";
   if (kini?.id === id || (selesai && tertunda === id)) return;
 
-  // Pindah versi model: teruskan dari detik yang sama
+  // Pindah versi: teruskan dari detik yang sama
   const lanjut = kini && kunci(kini) === kunci(r) ? { t: audio.currentTime, main: !audio.paused } : null;
   if (!selesai) {
     tutupHasil();

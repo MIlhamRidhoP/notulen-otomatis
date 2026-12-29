@@ -1,0 +1,13 @@
+name: Keamanan
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions: {}
+jobs:
+  pindai:
+    permissions:
+      contents: read
+    uses: MIlhamRidhoP/devsecops-gate/.github/workflows/pindai.yml@9cdec95172353af5147dfb4daa4457e37d253d27
+    with:
+      aturan-semgrep: python javascript

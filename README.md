@@ -4,18 +4,32 @@ Mengubah rekaman kuliah, bimbingan, atau rapat menjadi transkrip berpenanda wakt
 
 **Tahap sekarang:** web lokal sudah bisa dipakai, akurasi model sedang diuji.
 
+## Syarat
+
+- Windows 11 dengan PowerShell. Versi Windows lain belum diuji.
+- Ruang disk sekitar 8 GB untuk paket, ditambah 0,5 sampai 3 GB per model dan sampai 1,2 GB untuk pencocok kata tiap bahasa.
+- GPU NVIDIA opsional. Diuji di RTX 3060 Laptop 6 GB. Tanpa GPU program memakai CPU, tetapi mode ini belum diuji.
+- Python 3.10 sampai 3.13, ffmpeg, dan Deno. `setup.ps1` memasang yang belum ada lewat winget.
+
 ## Pakai (PowerShell)
 
-Pasang sekali. Aman diulang, misalnya saat YouTube atau TikTok gagal diunduh:
+Ambil kodenya. Semua perintah berikutnya dijalankan dari folder ini:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File C:\repo\notulen\setup.ps1
+git clone https://github.com/MIlhamRidhoP/notulen-otomatis.git
+cd notulen-otomatis
+```
+
+Pasang sekali. Lamanya sekitar 10 menit kalau paketnya sudah pernah diunduh, dan lebih lama di pemasangan pertama. Aman diulang, misalnya saat YouTube atau TikTok gagal diunduh:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\setup.ps1
 ```
 
 Nyalakan web, lalu buka <http://127.0.0.1:8000>. Biarkan jendelanya terbuka, Ctrl+C untuk berhenti:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File C:\repo\notulen\jalankan.ps1
+powershell -ExecutionPolicy Bypass -File .\jalankan.ps1
 ```
 
 Pemakaian pertama tiap model lebih lama karena mengunduh modelnya dulu (0,5 sampai 3 GB).
@@ -29,10 +43,10 @@ Bahasa rekaman bisa Indonesia, Inggris, atau otomatis. Pilihan yang salah membua
 Buat ekstensinya, lalu pasang `hasil\notulen.mcpb` lewat Settings > Extensions di Claude Desktop:
 
 ```powershell
-cd C:\repo\notulen; .\.venv\Scripts\python.exe -m web.ekstensi
+.\.venv\Scripts\python.exe -m web.ekstensi
 ```
 
-Setelah itu chat bisa diminta mentranskripsikan link atau file di laptop ini. Sebutkan lokasi lengkap filenya, karena file yang dilampirkan ke chat tidak terbaca. Kalau server mati, ekstensi menyalakannya. Ekstensi tidak bisa menghapus rekaman.
+Setelah itu chat bisa diminta mentranskripsikan link atau file di laptop ini. Sebutkan lokasi lengkap filenya, karena file yang dilampirkan ke chat tidak terbaca. Kalau server mati, ekstensi menyalakannya. Ekstensi tidak bisa menghapus rekaman. Kalau folder ini dipindah, buat dan pasang lagi ekstensinya.
 
 ## Cara kerja
 
@@ -50,7 +64,7 @@ browser -> server (web/app.py) -> SQLite (hasil/notulen.db) -> worker (web/worke
 ## Tes
 
 ```powershell
-C:\repo\notulen\.venv\Scripts\python.exe -m pytest C:\repo\notulen\tests
+.\.venv\Scripts\python.exe -m pytest tests
 ```
 
 ## Catatan
@@ -65,3 +79,7 @@ C:\repo\notulen\.venv\Scripts\python.exe -m pytest C:\repo\notulen\tests
 1. Web lokal dan uji akurasi (sekarang)
 2. Ringkasan, daftar tugas, dan ekspor Word
 3. Label pembicara (perlu token Hugging Face, simpan di `.env`)
+
+## Lisensi
+
+[MIT](LICENSE). Paket dan model yang diunduh memakai lisensinya masing-masing.

@@ -17,6 +17,12 @@ const durasi = () => (Number.isFinite(audio.duration) ? audio.duration : 0);
 
 /* ---------- Transkrip ---------- */
 
+function kabarHasil(segmen) {
+  if (!segmen.length) return "Tidak ada ucapan yang terdeteksi di bagian ini.";
+  if (segmen.some((s) => s.kata?.length)) return "";
+  return "Waktu per kata tidak tersedia untuk rekaman ini. Sorotan dan lompatan mengikuti kalimat.";
+}
+
 function gambarTranskrip() {
   kata = [];
   $("transkrip").replaceChildren(...kini.segmen.map((s, i) => {
@@ -276,7 +282,7 @@ export async function perbaruiHasil(id, data) {
   aktif = -1; ikut = true;
   $("yakin").hidden = $("ikuti").hidden = true;
   $("cari").value = "";
-  galat(kini.segmen.length ? "" : "Tidak ada ucapan yang terdeteksi di bagian ini.");
+  galat(kabarHasil(kini.segmen));
   gambarTranskrip();
   cari();
   if (!lanjut) scrollTo(0, 0);

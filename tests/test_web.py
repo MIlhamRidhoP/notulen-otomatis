@@ -308,6 +308,19 @@ def test_bahasa_tanpa_penyelaras_tetap_jadi_teks(whisperx_tiruan):
     assert segmen == [{"mulai": 1, "selesai": 2, "teks": "Halo.", "kata": []}]
 
 
+@pytest.mark.parametrize("galat", [PermissionError("nltk"), LookupError("punkt_tab"), RuntimeError("CUDA out of memory")])
+def test_pencocokan_gagal_tetap_jadi_teks(whisperx_tiruan, monkeypatch, galat):
+    """Pernah terjadi: data NLTK tidak terbaca, dan transkrip yang sudah jadi ikut hilang."""
+    import whisperx
+
+    def gagal(*_, **__):
+        raise galat
+    monkeypatch.setattr(whisperx, "align", gagal)
+    segmen, terpakai = worker.transkripsi("x", "small", "en", lambda *_: None)
+    assert terpakai == "en"
+    assert segmen == [{"mulai": 1, "selesai": 2, "teks": "Halo.", "kata": []}]
+
+
 def _muat_whisperx():
     threading.Thread(target=worker._mati_bersama_server, daemon=True).start()
     import torch, whisperx  # noqa: E401, F401

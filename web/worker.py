@@ -152,11 +152,17 @@ def transkripsi(berkas, model: str, bahasa: str, lapor) -> tuple[list[dict], str
         # walau waktunya hanya per kalimat.
         print(f"Tanpa waktu per kata: {e}", file=sys.stderr)
         return [ubah_segmen(s) for s in hasil["segments"]], terpakai
-    hasil = whisperx.align(hasil["segments"], penyelaras, meta, audio, device,
-                           progress_callback=lambda p: lapor("cocokkan", int(p)))
+    segmen = hasil["segments"]
+    try:
+        segmen = whisperx.align(segmen, penyelaras, meta, audio, device,
+                                progress_callback=lambda p: lapor("cocokkan", int(p)))["segments"]
+    except Exception:
+        # Teksnya sudah jadi, jadi tetap disimpan. Halaman hasil memberi tahu waktu per kata tidak ada.
+        print("Pencocokan kata gagal, memakai waktu per kalimat:", file=sys.stderr)
+        traceback.print_exc()
     del penyelaras
     kosongkan()
-    return [ubah_segmen(s) for s in hasil["segments"]], terpakai
+    return [ubah_segmen(s) for s in segmen], terpakai
 
 
 def kerjakan(kerja: dict):
